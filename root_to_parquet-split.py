@@ -108,6 +108,9 @@ BRANCH_GROUPS = {
         'LayerCluster_x', 'LayerCluster_y', 'LayerCluster_z',
         'LayerCluster_eta', 'LayerCluster_phi', 'LayerCluster_energy',
         'LayerCluster_nHits', 'LayerCluster_seedDetId',
+        # time [ns] and its error; -99 / -1 for a cluster without a time (fewer
+        # than 3 timed hits). Optional: older nanoML files do not write them.
+        'LayerCluster_time', 'LayerCluster_timeError',
         # Sim-truth matches
         'LayerCluster_CaloPart_MatchIdx', 'LayerCluster_CaloPart_MatchQual',
         'LayerCluster_CaloPartNumMatch',
@@ -624,6 +627,9 @@ def _split_layerclusters(d, keep, maps, flip):
               'LayerCluster_eta', 'LayerCluster_phi', 'LayerCluster_energy',
               'LayerCluster_nHits', 'LayerCluster_seedDetId'):
         out[f] = d[f][k]
+    for f in ('LayerCluster_time', 'LayerCluster_timeError'):
+        if f in d.fields:
+            out[f] = d[f][k]
 
     # The legacy truth matches are optional: a nanoTruth_cfg.py file has none
     # (its layer-cluster truth is the LayerClusterToTruthCB table).

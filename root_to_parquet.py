@@ -89,6 +89,7 @@ BRANCH_GROUPS = {
         'LayerCluster_x', 'LayerCluster_y', 'LayerCluster_z',
         'LayerCluster_eta', 'LayerCluster_phi', 'LayerCluster_energy',
         'LayerCluster_nHits', 'LayerCluster_seedDetId',
+        'LayerCluster_time', 'LayerCluster_timeError',
         # Sim-truth matches
         'LayerCluster_CaloPart_MatchIdx', 'LayerCluster_CaloPart_MatchQual',
         'LayerCluster_CaloPartNumMatch',

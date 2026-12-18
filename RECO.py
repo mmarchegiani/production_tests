@@ -16,6 +16,13 @@ options.register("useTICL", 0, VarParsing.multiplicity.singleton, VarParsing.var
     "use TICL v6 (1=True, 0=False): the ticl_v6 process modifier, whose first iteration is "
     "CLUEstering (ticlTrackstersCLUEstering replaces ticlTrackstersCLUE3DHigh) and whose final "
     "tracksters are ticlTracksterInterpretations (ticlCandidate then holds the candidates only)")
+options.register("linksRegression", 1, VarParsing.multiplicity.singleton, VarParsing.varType.int,
+    "TICLv6 only (useTICL=1): run the stock PFN energy regression of the linking step on "
+    "ticlTracksterLinks, so that their regressed_energy is filled (1=True, 0=False). The v6 "
+    "default leaves it at 0 and regresses only the final ticlTracksterInterpretations. The "
+    "particle-ID of the linked tracksters is left untouched (doPID=0), so nothing downstream "
+    "changes. The first-iteration ticlTrackstersCLUEstering keep regressed_energy=0: TICL has "
+    "no energy-regression model for pattern-recognition tracksters.")
 options.register("truthAssoc", 1, VarParsing.multiplicity.singleton, VarParsing.varType.int,
     "associate ticlTrackstersCLUE3DHigh and hgcalMergeLayerClusters to the calo-boundary "
     "particles of the MC-truth graph (1=True, 0=False)")
@@ -44,6 +51,23 @@ _ticlFinalTracksters = ("ticlTracksterInterpretations"
                         if "ticlTracksterInterpretations" in _ticlIterLabels else None)
 
 process.maxEvents.input = cms.untracked.int32(options.maxEvents)
+
+# Regressed energy of the linked tracksters (TICLv6). TracksterLinksProducer carries the
+# linking PFN energy model (energy_v1, the one the Interpretations use) but the ticl_v6
+# configuration switches it off (regressionAndPid=False, inferenceAlgo=""), so
+# ticlTracksterLinks_regressed_energy is 0 in the nano. Only the regression is enabled:
+# with doPID=0 the id probabilities of the linked tracksters stay as the linking left them.
+# TICLv5 (useTICL=0) keeps the configuration of its own fragment.
+if options.linksRegression and options.useTICL:
+    _links = process.ticlTracksterLinks
+    _pfn = _links.pluginInferenceAlgoTracksterInferenceByPFN
+    if not _pfn.onnxEnergyModelPath.value():
+        raise RuntimeError("ticlTracksterLinks has no PFN energy-regression model configured "
+                           "(pluginInferenceAlgoTracksterInferenceByPFN.onnxEnergyModelPath is empty)")
+    _links.regressionAndPid = True
+    _links.inferenceAlgo = "TracksterInferenceByPFN"
+    _pfn.doRegression = 1
+    _pfn.doPID = 0
 
 process.load("SimTracker.TrackAssociation.trackingParticleRecoTrackAsssociation_cfi")
 # append the HGCTruthProducer to the recosim step
